@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { go } from '../components/ui'
+import { go, LangSwitch } from '../components/ui'
 import { Logo } from '../components/Logo'
+import { t } from '../i18n'
 
 export default function Welcome() {
   const { state, dispatch } = useStore()
@@ -11,43 +12,43 @@ export default function Welcome() {
 
   const submit = (e) => {
     e.preventDefault()
-    dispatch({ type: 'onboard', shop: { name: name.trim() || 'My Shop', owner: owner.trim(), city: city.trim() } })
+    dispatch({ type: 'onboard', shop: { name: name.trim() || t('welcome.myShop'), owner: owner.trim(), city: city.trim() } })
     go('/home')
   }
 
   return (
     <div className="welcome">
       <div className="welcome-top">
-        <Logo />
-        <h1 className="welcome-title">Sell it before it expires</h1>
-        <p className="welcome-lead">
-          FreshStock tracks the expiry date of every product on your shelves, tells you what to discount, return or pull each morning,
-          and shows how much money that saved.
-        </p>
+        <div className="welcome-bar">
+          <Logo />
+          <LangSwitch compact />
+        </div>
+        <h1 className="welcome-title">{t('app.tagline')}</h1>
+        <p className="welcome-lead">{t('welcome.lead')}</p>
         <div className="welcome-shelf" aria-hidden="true">
-          <div className="shelf-tag"><span>Dahi 400g</span><span className="stamp stamp-warn">3 days</span></div>
-          <div className="shelf-tag"><span>Milk 1L</span><span className="stamp stamp-danger">Tomorrow</span></div>
-          <div className="shelf-tag"><span>Ketchup</span><span className="stamp stamp-ok">45 days</span></div>
+          <div className="shelf-tag"><span>{t('welcome.dahi')}</span><span className="stamp stamp-warn">{t('stamp.days', { n: 3 })}</span></div>
+          <div className="shelf-tag"><span>{t('welcome.milk')}</span><span className="stamp stamp-danger">{t('stamp.tomorrow')}</span></div>
+          <div className="shelf-tag"><span>{t('welcome.ketchup')}</span><span className="stamp stamp-ok">{t('stamp.days', { n: 45 })}</span></div>
         </div>
       </div>
 
       <form className="welcome-form card" onSubmit={submit}>
         <label className="field">
-          <span className="field-label">Shop name</span>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
+          <span className="field-label">{t('welcome.shop')}</span>
+          <input className="input" dir="auto" value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <div className="field-row">
           <label className="field">
-            <span className="field-label">Your name</span>
-            <input className="input" value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="Optional" />
+            <span className="field-label">{t('welcome.owner')}</span>
+            <input className="input" dir="auto" value={owner} onChange={(e) => setOwner(e.target.value)} placeholder={t('welcome.optional')} />
           </label>
           <label className="field">
-            <span className="field-label">City</span>
-            <input className="input" value={city} onChange={(e) => setCity(e.target.value)} />
+            <span className="field-label">{t('welcome.city')}</span>
+            <input className="input" dir="auto" value={city} onChange={(e) => setCity(e.target.value)} />
           </label>
         </div>
-        <button className="btn btn-primary btn-block" type="submit">Open my shop</button>
-        <p className="hint">Starts with 22 sample products so you can try every feature</p>
+        <button className="btn btn-primary btn-block" type="submit">{t('welcome.submit')}</button>
+        <p className="hint">{t('welcome.hint')}</p>
       </form>
     </div>
   )

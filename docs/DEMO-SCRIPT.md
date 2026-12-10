@@ -39,7 +39,11 @@ Before you start: open **Settings → Reset sample stock** so the numbers match 
 
 "Free for up to 50 products so shops can try it. Dukaan at Rs 1,499 a month for a single store, Superstore at Rs 4,999 for marts. A shop that saves even Rs 5,000 a month gets three times its money back."
 
-## 8. Close
+## 8. Urdu for local shopkeepers (20 seconds)
+
+Click **اردو** above the pitch (or Settings → Language). "Most kiryana owners prefer Urdu. The whole app switches to Urdu and reads right to left, and the WhatsApp deals go out in Urdu too." Switch back to English.
+
+## 9. Close
 
 Point to the QR code on the left: "You can scan this and try it on your own phone right now."
 
@@ -48,4 +52,4 @@ Point to the QR code on the left: "You can scan this and try it on your own phon
 - **Why would a shopkeeper enter dates?** It takes one scan and one tap per delivery, about as long as signing the delivery slip. Alerts start saving money in the first week.
 - **What if there is no internet?** It installs as an app and works offline.
 - **How is this different from a POS?** A POS tracks sales. FreshStock tracks time on the shelf, which a POS ignores.
-- **What is next?** A pilot with 10 shops, cloud sync, an Urdu interface and real WhatsApp summaries.
+- **What is next?** A pilot with 10 shops, cloud sync, voice entry for dates and real WhatsApp summaries.

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Settings, BarChart3 } from 'lucide-react'
 import { useStore } from '../store'
 import { daysLeft, rs, suggestDiscount, startOfToday, isoFromOffset, fmtDate, monthTotals } from '../data'
+import { t, shelf, pcs, isRTL, locale } from '../i18n'
 import { TopBar, ItemRow, SectionHead, Stamp, go, ICON } from '../components/ui'
 
 function Runway({ items }) {
@@ -21,36 +22,38 @@ function Runway({ items }) {
   const W = 320, H = 132, gap = 6
   const bw = (W - gap * 13) / 14
   const today = startOfToday()
+  const rtl = isRTL()
 
   return (
     <div className="card runway">
       <div className="runway-head">
         <div>
-          <div className="card-label">Expiry runway</div>
-          <div className="runway-sub">Value at cost, next 14 days</div>
+          <div className="card-label">{t('runway.title')}</div>
+          <div className="runway-sub">{t('runway.sub')}</div>
         </div>
         <div className="legend">
-          <span><i className="dot dot-danger" />≤ 3 days</span>
+          <span><i className="dot dot-danger" />{t('runway.legend')}</span>
         </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H + 22}`} className="runway-svg" role="img" aria-label="Bar chart of stock value expiring over the next 14 days">
+      <svg viewBox={`0 0 ${W} ${H + 22}`} className="runway-svg" role="img" aria-label={t('runway.aria')}>
         {[0.5, 1].map((f) => (
           <line key={f} x1="0" x2={W} y1={H - H * f + 0.5} y2={H - H * f + 0.5} className="grid" />
         ))}
         <line x1="0" x2={W} y1={H + 0.5} y2={H + 0.5} className="axis" />
         {days.map((d) => {
           const h = d.value ? Math.max(4, (d.value / max) * (H - 8)) : 0
-          const x = d.i * (bw + gap)
+          // Time runs from the reading start: left to right in English, right to left in Urdu
+          const x = rtl ? W - bw - d.i * (bw + gap) : d.i * (bw + gap)
           const date = new Date(today)
           date.setDate(date.getDate() + d.i)
           return (
             <g key={d.i}>
-              <title>{`${fmtDate(isoFromOffset(d.i))}: ${rs(d.value)} across ${d.count} products`}</title>
+              <title>{t('runway.tip', { date: fmtDate(isoFromOffset(d.i)), rs: rs(d.value), n: d.count })}</title>
               {h > 0 && <rect x={x} y={H - h} width={bw} height={h} rx="3" className={d.i <= 3 ? 'bar-hot' : 'bar'} />}
               {h === 0 && <rect x={x} y={H - 2} width={bw} height={2} rx="1" className="bar-zero" />}
               {(d.i === 0 || d.i % 3 === 0) && (
                 <text x={x + bw / 2} y={H + 16} textAnchor="middle" className="tick">
-                  {d.i === 0 ? 'Today' : date.getDate()}
+                  {d.i === 0 ? t('stamp.today') : date.getDate()}
                 </text>
               )}
             </g>
@@ -64,10 +67,11 @@ function Runway({ items }) {
 export default function Home() {
   const { state } = useStore()
   const live = state.items.filter((it) => it.qty > 0)
+  const { urgentDays, nearDays } = state.settings
 
   const expired = live.filter((it) => daysLeft(it.expiry) < 0)
-  const in3 = live.filter((it) => { const d = daysLeft(it.expiry); return d >= 0 && d <= state.settings.urgentDays })
-  const in7 = live.filter((it) => { const d = daysLeft(it.expiry); return d >= 0 && d <= state.settings.nearDays })
+  const in3 = live.filter((it) => { const d = daysLeft(it.expiry); return d >= 0 && d <= urgentDays })
+  const in7 = live.filter((it) => { const d = daysLeft(it.expiry); return d >= 0 && d <= nearDays })
   const atRisk = in7.reduce((s, it) => s + it.cost * it.qty, 0)
 
   const actToday = [...expired, ...in3.filter((it) => daysLeft(it.expiry) <= 1)]
@@ -75,39 +79,36 @@ export default function Home() {
     .slice(0, 5)
 
   const month = monthTotals(state.events)
-
-  const dateTitle = startOfToday().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const dateTitle = startOfToday().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
     <>
       <TopBar
-        sub={state.shop.name}
+        sub={<bdi>{state.shop.name}</bdi>}
         title={dateTitle}
         right={
-          <button className="icon-btn" onClick={() => go('/settings')} aria-label="Settings">
+          <button className="icon-btn" onClick={() => go('/settings')} aria-label={t('settings')}>
             <Settings {...ICON} />
           </button>
         }
       />
       <div className="screen-body">
         <section className="card hero-stat fade-in">
-          <div className="card-label">Stock at risk this week</div>
+          <div className="card-label">{t('home.atRisk')}</div>
           <div className="hero-figure num">{rs(atRisk)}</div>
-          <div className="hero-note">
-            {in7.length} products expire within {state.settings.nearDays} days, valued at cost
-          </div>
+          <div className="hero-note">{t('home.atRiskNote', { n: in7.length, d: nearDays })}</div>
           <div className="stat-strip">
             <button className="stat" onClick={() => go('/stock?f=expired')}>
               <span className="stat-value num tone-danger">{expired.length}</span>
-              <span className="stat-label">Expired</span>
+              <span className="stat-label">{t('home.expired')}</span>
             </button>
             <button className="stat" onClick={() => go('/stock?f=3')}>
               <span className="stat-value num">{in3.length}</span>
-              <span className="stat-label">In {state.settings.urgentDays} days</span>
+              <span className="stat-label">{t('home.inDays', { d: urgentDays })}</span>
             </button>
             <button className="stat" onClick={() => go('/stock?f=7')}>
               <span className="stat-value num">{in7.length}</span>
-              <span className="stat-label">In {state.settings.nearDays} days</span>
+              <span className="stat-label">{t('home.inDays', { d: nearDays })}</span>
             </button>
           </div>
         </section>
@@ -115,7 +116,7 @@ export default function Home() {
         <Runway items={live} />
 
         <section>
-          <SectionHead title="Act today" action="All stock" onAction={() => go('/stock?f=3')} />
+          <SectionHead title={t('home.actToday')} action={t('home.allStock')} onAction={() => go('/stock?f=3')} />
           {actToday.length ? (
             <div className="list card">
               {actToday.map((it) => {
@@ -127,10 +128,10 @@ export default function Home() {
                     it={it}
                     meta={
                       d < 0
-                        ? <>Pull from {it.shelf} · <span className="num">{it.qty} pcs</span></>
+                        ? t('home.pull', { shelf: shelf(it.shelf), pcs: pcs(it.qty) })
                         : it.discount
-                          ? <>Marked down {it.discount}% · <span className="num">{it.qty} pcs</span> left</>
-                          : <>Suggest {s?.pct}% off, recover <span className="num">{rs(s?.recover || 0)}</span></>
+                          ? t('home.markedDown', { p: it.discount, pcs: pcs(it.qty) })
+                          : t('home.suggest', { p: s?.pct, rs: rs(s?.recover || 0) })
                     }
                     trailing={<Stamp expiry={it.expiry} />}
                   />
@@ -138,19 +139,19 @@ export default function Home() {
               })}
             </div>
           ) : (
-            <div className="card empty-inline">Nothing urgent today. Your shelves are clear.</div>
+            <div className="card empty-inline">{t('home.clear')}</div>
           )}
         </section>
 
         <section>
-          <SectionHead title="This month" action="Reports" onAction={() => go('/reports')} />
+          <SectionHead title={t('home.month')} action={t('home.reports')} onAction={() => go('/reports')} />
           <button className="card month-card" onClick={() => go('/reports')}>
             <div>
-              <div className="card-label">Saved by discounts and returns</div>
+              <div className="card-label">{t('home.saved')}</div>
               <div className="month-figure num tone-accent">{rs(month.recovered + month.returned)}</div>
             </div>
             <div className="month-side">
-              <div className="card-label">Written off</div>
+              <div className="card-label">{t('home.writtenOff')}</div>
               <div className="month-small num">{rs(month.wasted)}</div>
             </div>
             <BarChart3 {...ICON} className="muted-icon" />

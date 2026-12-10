@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { ScanBarcode, X } from 'lucide-react'
 import { useStore } from '../store'
 import { CATALOG, CATEGORIES, SUPPLIERS, isoFromOffset, daysLeft } from '../data'
+import { t, cat, supplier } from '../i18n'
 import { TopBar, Stamp, back, go, ICON } from '../components/ui'
 
 const QUICK = [
-  { label: '3 days', d: 3 },
-  { label: '1 week', d: 7 },
-  { label: '1 month', d: 30 },
-  { label: '6 months', d: 180 },
+  { key: 'add.q3d', d: 3 },
+  { key: 'add.q1w', d: 7 },
+  { key: 'add.q1m', d: 30 },
+  { key: 'add.q6m', d: 180 },
 ]
 
 // Camera scanner: uses the browser BarcodeDetector where available (Chrome on Android),
@@ -23,15 +24,15 @@ function Scanner({ onResult, onClose }) {
     let stream, raf, stopped = false
     const demo = () => {
       setMode('demo')
-      const t = setTimeout(() => !stopped && cb.current(CATALOG[Math.floor(Math.random() * CATALOG.length)].barcode), 1600)
-      return () => clearTimeout(t)
+      const tm = setTimeout(() => !stopped && cb.current(CATALOG[Math.floor(Math.random() * CATALOG.length)].barcode), 1600)
+      return () => clearTimeout(tm)
     }
     let cleanupDemo
     ;(async () => {
       if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) { cleanupDemo = demo(); return }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-        if (stopped) return stream.getTracks().forEach((t) => t.stop())
+        if (stopped) return stream.getTracks().forEach((tr) => tr.stop())
         video.current.srcObject = stream
         await video.current.play()
         setMode('camera')
@@ -52,19 +53,19 @@ function Scanner({ onResult, onClose }) {
     return () => {
       stopped = true
       cancelAnimationFrame(raf)
-      stream?.getTracks().forEach((t) => t.stop())
+      stream?.getTracks().forEach((tr) => tr.stop())
       cleanupDemo?.()
     }
   }, [])
 
   return (
-    <div className="scanner" role="dialog" aria-label="Scan barcode">
+    <div className="scanner" role="dialog" aria-label={t('scan.dialog')}>
       <video ref={video} playsInline muted className={mode === 'camera' ? '' : 'hidden'} />
       <div className="scanner-frame"><span className="scan-line" /></div>
       <div className="scanner-text">
-        {mode === 'camera' ? 'Point at the barcode on the pack' : mode === 'demo' ? 'Demo scan: reading a sample barcode' : 'Starting camera'}
+        {mode === 'camera' ? t('scan.camera') : mode === 'demo' ? t('scan.demo') : t('scan.starting')}
       </div>
-      <button className="icon-btn scanner-close" onClick={onClose} aria-label="Close scanner"><X {...ICON} size={20} /></button>
+      <button className="icon-btn scanner-close" onClick={onClose} aria-label={t('scan.close')}><X {...ICON} size={20} /></button>
     </div>
   )
 }
@@ -95,18 +96,18 @@ export default function Add({ query }) {
   const save = (e) => {
     e.preventDefault()
     const err = {}
-    if (!f.name.trim()) err.name = 'Enter the product name'
-    if (!(Number(f.qty) > 0)) err.qty = 'At least 1'
-    if (!(Number(f.price) > 0)) err.price = 'Enter a price'
-    if (Number(f.cost) > Number(f.price)) err.cost = 'Cost is higher than price'
-    if (!f.expiry) err.expiry = 'Pick a date'
+    if (!f.name.trim()) err.name = 'err.name'
+    if (!(Number(f.qty) > 0)) err.qty = 'err.qty'
+    if (!(Number(f.price) > 0)) err.price = 'err.price'
+    if (Number(f.cost) > Number(f.price)) err.cost = 'err.cost'
+    if (!f.expiry) err.expiry = 'err.expiry'
     setErrors(err)
     if (Object.keys(err).length) return
     dispatch({
       type: 'add',
       item: { ...f, name: f.name.trim(), qty: Number(f.qty), cost: Number(f.cost) || Number(f.price) * 0.85, price: Number(f.price), shelf: f.shelf.trim() || 'Unassigned', barcode: f.barcode || '—', minQty: Number(f.minQty) || 0 },
     })
-    notify(`${f.name.trim()} added. You will be alerted before it expires.`)
+    notify(t('toast.added', { name: f.name.trim() }))
     go('/stock')
   }
 
@@ -114,63 +115,65 @@ export default function Add({ query }) {
 
   return (
     <>
-      <TopBar title="Add stock" sub="New delivery or batch" onBack={() => back('/home')} />
+      <TopBar title={t('add.title')} sub={t('add.sub')} onBack={() => back('/home')} />
       <div className="screen-body">
         <button className="scan-cta card" onClick={() => setScan(true)}>
           <ScanBarcode size={22} strokeWidth={1.6} />
           <div>
-            <div className="scan-cta-title">Scan barcode</div>
-            <div className="scan-cta-sub">Fills name, category and prices for known products</div>
+            <div className="scan-cta-title">{t('add.scan')}</div>
+            <div className="scan-cta-sub">{t('add.scanSub')}</div>
           </div>
         </button>
         {found !== null && (
-          <div className="note note-accent">{found ? `Found: ${found}. Check the expiry date on the pack.` : `Barcode ${f.barcode} is new. Fill in the details once.`}</div>
+          <div className="note note-accent">
+            {found ? t('add.found', { name: <bdi>{found}</bdi> }) : t('add.new', { code: <bdi>{f.barcode}</bdi> })}
+          </div>
         )}
 
         <form className="form" onSubmit={save} noValidate>
           <label className="field">
-            <span className="field-label">Product name</span>
-            <input className={`input${errors.name ? ' invalid' : ''}`} value={f.name} onChange={set('name')} placeholder="e.g. Olper’s Milk 1L" />
-            {errors.name && <span className="field-error">{errors.name}</span>}
+            <span className="field-label">{t('add.name')}</span>
+            <input className={`input${errors.name ? ' invalid' : ''}`} dir="auto" value={f.name} onChange={set('name')} placeholder={t('add.namePh')} />
+            {errors.name && <span className="field-error">{t(errors.name)}</span>}
           </label>
 
           <div className="field-row">
             <label className="field">
-              <span className="field-label">Category</span>
+              <span className="field-label">{t('add.category')}</span>
               <select className="select" value={f.category} onChange={set('category')}>
-                {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                {CATEGORIES.map((c) => <option key={c} value={c}>{cat(c)}</option>)}
               </select>
             </label>
             <label className="field">
-              <span className="field-label">Quantity</span>
+              <span className="field-label">{t('add.qty')}</span>
               <input className={`input num${errors.qty ? ' invalid' : ''}`} type="number" inputMode="numeric" min="1" value={f.qty} onChange={set('qty')} />
-              {errors.qty && <span className="field-error">{errors.qty}</span>}
+              {errors.qty && <span className="field-error">{t(errors.qty)}</span>}
             </label>
           </div>
 
           <div className="field-row">
             <label className="field">
-              <span className="field-label">Cost price, Rs</span>
+              <span className="field-label">{t('add.cost')}</span>
               <input className={`input num${errors.cost ? ' invalid' : ''}`} type="number" inputMode="numeric" value={f.cost} onChange={set('cost')} />
-              {errors.cost && <span className="field-error">{errors.cost}</span>}
+              {errors.cost && <span className="field-error">{t(errors.cost)}</span>}
             </label>
             <label className="field">
-              <span className="field-label">Selling price, Rs</span>
+              <span className="field-label">{t('add.price')}</span>
               <input className={`input num${errors.price ? ' invalid' : ''}`} type="number" inputMode="numeric" value={f.price} onChange={set('price')} />
-              {errors.price && <span className="field-error">{errors.price}</span>}
+              {errors.price && <span className="field-error">{t(errors.price)}</span>}
             </label>
           </div>
 
           <div className="field">
-            <span className="field-label">Expiry date</span>
+            <span className="field-label">{t('add.expiry')}</span>
             <div className="expiry-input">
-              <input className="input num" type="date" value={f.expiry} onChange={set('expiry')} aria-label="Expiry date" />
+              <input className="input num" type="date" value={f.expiry} onChange={set('expiry')} aria-label={t('add.expiry')} />
               {d !== null && <Stamp expiry={f.expiry} />}
             </div>
             <div className="chips chips-tight">
               {QUICK.map((q) => (
                 <button type="button" key={q.d} className={`chip${f.expiry === isoFromOffset(q.d) ? ' active' : ''}`} onClick={() => setF((p) => ({ ...p, expiry: isoFromOffset(q.d) }))}>
-                  +{q.label}
+                  {t(q.key)}
                 </button>
               ))}
             </div>
@@ -178,18 +181,18 @@ export default function Add({ query }) {
 
           <div className="field-row">
             <label className="field">
-              <span className="field-label">Shelf</span>
-              <input className="input" value={f.shelf} onChange={set('shelf')} placeholder="Fridge 1" />
+              <span className="field-label">{t('add.shelf')}</span>
+              <input className="input" dir="auto" value={f.shelf} onChange={set('shelf')} placeholder={t('add.shelfPh')} />
             </label>
             <label className="field">
-              <span className="field-label">Supplier</span>
+              <span className="field-label">{t('add.supplier')}</span>
               <select className="select" value={f.supplier} onChange={set('supplier')}>
-                {Object.keys(SUPPLIERS).map((s) => <option key={s}>{s}</option>)}
+                {Object.keys(SUPPLIERS).map((s) => <option key={s} value={s}>{supplier(s)}</option>)}
               </select>
             </label>
           </div>
 
-          <button className="btn btn-primary btn-block" type="submit">Save to stock</button>
+          <button className="btn btn-primary btn-block" type="submit">{t('add.save')}</button>
         </form>
       </div>
       {scan && <Scanner onResult={onScan} onClose={() => setScan(false)} />}

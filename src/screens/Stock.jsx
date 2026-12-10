@@ -2,15 +2,10 @@ import { useState } from 'react'
 import { Search, ScanBarcode } from 'lucide-react'
 import { useStore } from '../store'
 import { daysLeft, CATEGORIES } from '../data'
+import { t, cat as catLabel, pcs } from '../i18n'
 import { TopBar, ItemRow, Empty, go, ICON } from '../components/ui'
 
-const FILTERS = [
-  { id: 'all', label: 'All' },
-  { id: 'expired', label: 'Expired' },
-  { id: '3', label: '≤ 3 days' },
-  { id: '7', label: '≤ 7 days' },
-  { id: 'fresh', label: 'Fresh' },
-]
+const FILTERS = ['all', 'expired', '3', '7', 'fresh']
 
 export default function Stock({ query }) {
   const { state } = useStore()
@@ -37,10 +32,10 @@ export default function Stock({ query }) {
   return (
     <>
       <TopBar
-        sub={`${live.length} products on shelves`}
-        title="Stock"
+        sub={t('stock.sub', { n: live.length })}
+        title={t('stock.title')}
         right={
-          <button className="icon-btn" onClick={() => go('/add?scan=1')} aria-label="Scan a barcode">
+          <button className="icon-btn" onClick={() => go('/add?scan=1')} aria-label={t('stock.scan')}>
             <ScanBarcode {...ICON} />
           </button>
         }
@@ -48,23 +43,23 @@ export default function Stock({ query }) {
       <div className="screen-body">
         <div className="search">
           <Search {...ICON} size={16} className="search-icon" />
-          <input className="input search-input" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products or barcodes" />
+          <input className="input search-input" dir="auto" placeholder={t('search')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('search.aria')} />
         </div>
 
-        <div className="chips" role="tablist" aria-label="Filter by expiry">
+        <div className="chips" role="tablist" aria-label={t('filter.aria')}>
           {FILTERS.map((f) => (
-            <button key={f.id} role="tab" aria-selected={filter === f.id} className={`chip${filter === f.id ? ' active' : ''}`} onClick={() => setFilter(f.id)}>
-              {f.label}
+            <button key={f} role="tab" aria-selected={filter === f} className={`chip${filter === f ? ' active' : ''}`} onClick={() => setFilter(f)}>
+              {t('filter.' + f)}
             </button>
           ))}
         </div>
 
         <div className="cat-row">
-          <select className="select" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
-            <option value="All">All categories</option>
-            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          <select className="select" value={cat} onChange={(e) => setCat(e.target.value)} aria-label={t('stock.category')}>
+            <option value="All">{t('stock.allCats')}</option>
+            {CATEGORIES.map((c) => <option key={c} value={c}>{catLabel(c)}</option>)}
           </select>
-          <span className="count num">{rows.length} items · {units} pcs</span>
+          <span className="count num">{t('stock.count', { n: rows.length, pcs: pcs(units) })}</span>
         </div>
 
         {rows.length ? (
@@ -72,7 +67,7 @@ export default function Stock({ query }) {
             {rows.map((it) => <ItemRow key={it.id} it={it} />)}
           </div>
         ) : (
-          <Empty title="No products match" body="Try another filter or clear the search" />
+          <Empty title={t('stock.emptyT')} body={t('stock.emptyB')} />
         )}
       </div>
     </>

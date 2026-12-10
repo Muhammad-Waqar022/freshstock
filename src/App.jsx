@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store'
 import { buildAlerts } from './data'
+import { setLang } from './i18n'
 import { BottomNav, Toast } from './components/ui'
 import Pitch from './components/Pitch'
 import Welcome from './screens/Welcome'
@@ -47,6 +48,16 @@ export default function App() {
   const { state } = useStore()
   const route = useRoute()
   const scroller = useRef(null)
+  const lang = state.settings.lang === 'ur' ? 'ur' : 'en'
+
+  // Set before children render so every t() call in this pass uses the new language
+  setLang(lang)
+
+  useEffect(() => {
+    const html = document.documentElement
+    html.lang = lang
+    html.dir = lang === 'ur' ? 'rtl' : 'ltr'
+  }, [lang])
 
   useEffect(() => {
     scroller.current?.scrollTo(0, 0)

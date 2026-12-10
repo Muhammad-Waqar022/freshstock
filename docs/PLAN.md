@@ -55,7 +55,7 @@ Later revenue streams: anonymised expiry and waste data for distributors and FMC
 | Alerts | Expired, urgent, near-expiry, return window and low-stock alerts |
 | Reports | Recovered, returned, written off, waste rate, 6-month chart, risk by category |
 | Plans | The three subscription tiers |
-| Settings | Alert windows, daily WhatsApp summary, language, reset demo |
+| Settings | Language (English or Urdu, right to left), alert windows, daily WhatsApp summary, reset demo |
 
 Technical notes: React + Vite. Data is saved on the device (localStorage), so the prototype works with no server and no login. It installs to the home screen like an app (PWA) and works offline.
 
@@ -63,7 +63,7 @@ Technical notes: React + Vite. Data is saved on the device (localStorage), so th
 
 1. **Pilot**: 10 shops in one area for 4 weeks. Measure rupees written off before vs after.
 2. **Backend and accounts**: cloud sync, multiple staff per shop (Supabase or Firebase free tier).
-3. **Urdu interface** and voice entry for the expiry date.
+3. **Voice entry** for the expiry date (the Urdu interface is already in the prototype).
 4. **Real WhatsApp summaries** through the WhatsApp Business API.
 5. **Distributor dashboard**: see returns coming, plan pick-ups.
 6. **POS integration** so sales reduce stock automatically.

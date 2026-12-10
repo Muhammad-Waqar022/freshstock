@@ -1,14 +1,15 @@
 import { ChevronRight, Minus, Plus } from 'lucide-react'
 import { useStore } from '../store'
-import { TopBar, back, go, ICON } from '../components/ui'
-import { PLANS } from './Plans'
+import { t } from '../i18n'
+import { TopBar, LangSwitch, back, go, ICON } from '../components/ui'
+import { planName } from './Plans'
 
-function Stepper({ value, min, max, onChange, suffix }) {
+function Stepper({ value, min, max, onChange }) {
   return (
     <div className="stepper">
-      <button className="icon-btn" onClick={() => onChange(Math.max(min, value - 1))} aria-label="Decrease"><Minus {...ICON} size={16} /></button>
-      <span className="num">{value}{suffix}</span>
-      <button className="icon-btn" onClick={() => onChange(Math.min(max, value + 1))} aria-label="Increase"><Plus {...ICON} size={16} /></button>
+      <button className="icon-btn" onClick={() => onChange(Math.max(min, value - 1))} aria-label={t('set.decrease')}><Minus {...ICON} size={16} /></button>
+      <span className="num">{t('set.days', { n: value })}</span>
+      <button className="icon-btn" onClick={() => onChange(Math.min(max, value + 1))} aria-label={t('set.increase')}><Plus {...ICON} size={16} /></button>
     </div>
   )
 }
@@ -16,48 +17,52 @@ function Stepper({ value, min, max, onChange, suffix }) {
 export default function Settings() {
   const { state, dispatch, notify } = useStore()
   const { settings, shop } = state
-  const plan = PLANS.find((p) => p.id === state.plan)
   const set = (s) => dispatch({ type: 'settings', settings: s })
 
   return (
     <>
-      <TopBar sub={shop.city} title={shop.name} onBack={() => back('/home')} />
+      <TopBar sub={<bdi>{shop.city}</bdi>} title={<bdi>{shop.name}</bdi>} onBack={() => back('/home')} />
       <div className="screen-body">
+        <section>
+          <h2 className="section-title">{t('lang')}</h2>
+          <LangSwitch />
+        </section>
+
         <button className="card plan-link" onClick={() => go('/plans')}>
           <div>
-            <div className="card-label">Plan</div>
-            <div className="plan-link-name">{plan.name}</div>
+            <div className="card-label">{t('set.plan')}</div>
+            <div className="plan-link-name">{planName(state.plan)}</div>
           </div>
-          <ChevronRight {...ICON} className="muted-icon" />
+          <ChevronRight {...ICON} className="muted-icon icon-dir" />
         </button>
 
         <section>
-          <h2 className="section-title">Alerts</h2>
+          <h2 className="section-title">{t('set.alerts')}</h2>
           <div className="card list">
             <div className="setting">
               <div>
-                <div className="row-title">Urgent window</div>
-                <div className="row-meta">Items show red and get a deeper discount</div>
+                <div className="row-title">{t('set.urgent')}</div>
+                <div className="row-meta">{t('set.urgentSub')}</div>
               </div>
-              <Stepper value={settings.urgentDays} min={1} max={settings.nearDays - 1} suffix=" d" onChange={(v) => set({ urgentDays: v })} />
+              <Stepper value={settings.urgentDays} min={1} max={settings.nearDays - 1} onChange={(v) => set({ urgentDays: v })} />
             </div>
             <div className="setting">
               <div>
-                <div className="row-title">Near-expiry window</div>
-                <div className="row-meta">Counted as stock at risk on Home</div>
+                <div className="row-title">{t('set.near')}</div>
+                <div className="row-meta">{t('set.nearSub')}</div>
               </div>
-              <Stepper value={settings.nearDays} min={settings.urgentDays + 1} max={30} suffix=" d" onChange={(v) => set({ nearDays: v })} />
+              <Stepper value={settings.nearDays} min={settings.urgentDays + 1} max={30} onChange={(v) => set({ nearDays: v })} />
             </div>
             <label className="setting">
               <div>
-                <div className="row-title">Daily WhatsApp summary</div>
-                <div className="row-meta">What to pull, discount and return today</div>
+                <div className="row-title">{t('set.wa')}</div>
+                <div className="row-meta">{t('set.waSub')}</div>
               </div>
               <input type="checkbox" className="switch" checked={settings.whatsappSummary} onChange={(e) => set({ whatsappSummary: e.target.checked })} />
             </label>
             <label className="setting">
               <div>
-                <div className="row-title">Summary time</div>
+                <div className="row-title">{t('set.time')}</div>
               </div>
               <input type="time" className="input input-time num" value={settings.summaryTime} onChange={(e) => set({ summaryTime: e.target.value })} />
             </label>
@@ -65,17 +70,9 @@ export default function Settings() {
         </section>
 
         <section>
-          <h2 className="section-title">Language</h2>
-          <div className="segmented">
-            <button className="active" aria-pressed="true">English</button>
-            <button onClick={() => notify('Urdu interface is on the roadmap')} lang="ur">اردو</button>
-          </div>
-        </section>
-
-        <section>
-          <h2 className="section-title">Demo</h2>
-          <button className="btn btn-secondary btn-block" onClick={() => { dispatch({ type: 'reset' }); notify('Demo stock restored'); go('/home') }}>
-            Reset sample stock
+          <h2 className="section-title">{t('set.demo')}</h2>
+          <button className="btn btn-secondary btn-block" onClick={() => { dispatch({ type: 'reset' }); notify(t('toast.reset')); go('/home') }}>
+            {t('set.reset')}
           </button>
         </section>
       </div>

@@ -5,6 +5,10 @@ Expiry tracking and waste prevention for grocery shops. Entrepreneurship project
 - Product plan: [docs/PLAN.md](docs/PLAN.md)
 - Presentation script: [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md)
 
+## Languages
+
+English is the default. Switch to Urdu (اردو) on the Welcome screen, in Settings, or with the switch above the pitch on a laptop. In Urdu the whole app reads right to left, uses the Noto Nastaliq Urdu typeface, and WhatsApp deal messages are sent in Urdu. Product names stay as printed on the pack.
+
 ## Run it on your computer
 
 ```bash

@@ -12,14 +12,17 @@ function initial() {
     history: seedHistory(),
     events: [],
     readAlerts: [],
-    settings: { urgentDays: 3, nearDays: 7, summaryTime: '08:00', whatsappSummary: true },
+    settings: { urgentDays: 3, nearDays: 7, summaryTime: '08:00', whatsappSummary: true, lang: 'en' },
   }
 }
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { ...initial(), ...JSON.parse(raw) }
+    if (raw) {
+      const saved = JSON.parse(raw)
+      return { ...initial(), ...saved, settings: { ...initial().settings, ...saved.settings } }
+    }
   } catch {}
   return initial()
 }
@@ -65,7 +68,7 @@ function reducer(state, a) {
     case 'shop':
       return { ...state, shop: { ...state.shop, ...a.shop } }
     case 'reset':
-      return { ...initial(), onboarded: true, shop: state.shop }
+      return { ...initial(), onboarded: true, shop: state.shop, settings: { ...initial().settings, lang: state.settings.lang } }
     default:
       return state
   }

@@ -1,3 +1,5 @@
+import { t, locale } from './i18n'
+
 // Seed data and pure business logic for the FreshStock prototype.
 // Expiry dates are stored as offsets from "today" in the seed so the demo always looks current.
 
@@ -32,10 +34,12 @@ export function daysLeft(expiry) {
   return Math.round((parseISO(expiry) - startOfToday()) / 86400000)
 }
 
-export const rs = (n) => 'Rs ' + Math.round(n).toLocaleString('en-PK')
+export const rs = (n) => t('rs', { n: Math.round(n).toLocaleString('en-PK') })
 
 export const fmtDate = (iso, opts = { day: 'numeric', month: 'short' }) =>
-  parseISO(iso).toLocaleDateString('en-GB', opts)
+  parseISO(iso).toLocaleDateString(locale(), opts)
+
+export const monthLabel = (d, style = 'short') => d.toLocaleDateString(locale(), { month: style })
 
 // Suppliers that take back unsold stock if it is returned before a cut-off
 export const SUPPLIERS = {
@@ -105,19 +109,18 @@ export function seedHistory() {
   ]
   return rows.map((r, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() - (rows.length - i), 1)
-    return { month: d.toLocaleDateString('en-GB', { month: 'short' }), ...r }
+    return { month: d.toLocaleDateString('en-GB', { month: 'short' }), date: toISODate(d), ...r }
   })
 }
 
 // Urgency tone for the date-stamp chip
 export function stamp(d) {
-  if (d < 0) return { label: 'Expired', tone: 'danger' }
-  if (d === 0) return { label: 'Today', tone: 'danger' }
-  if (d === 1) return { label: 'Tomorrow', tone: 'danger' }
-  if (d <= 7) return { label: `${d} days`, tone: 'warn' }
-  if (d <= 60) return { label: `${d} days`, tone: 'ok' }
-  const months = Math.round(d / 30)
-  return { label: `${months} mo`, tone: 'ok' }
+  if (d < 0) return { label: t('stamp.expired'), tone: 'danger' }
+  if (d === 0) return { label: t('stamp.today'), tone: 'danger' }
+  if (d === 1) return { label: t('stamp.tomorrow'), tone: 'danger' }
+  if (d <= 7) return { label: t('stamp.days', { n: d }), tone: 'warn' }
+  if (d <= 60) return { label: t('stamp.days', { n: d }), tone: 'ok' }
+  return { label: t('stamp.months', { n: Math.round(d / 30) }), tone: 'ok' }
 }
 
 // Discount rule: the closer to expiry, the deeper the markdown.
@@ -150,25 +153,27 @@ export function returnDeadline(it) {
   return daysLeft(it.expiry) - s.returnDays
 }
 
-// Alerts are derived from stock so they always match the shelf
+// Alerts are derived from stock so they always match the shelf.
+// Text is returned as translation keys and the Alerts screen renders it.
 export function buildAlerts(items, settings) {
   const out = []
   for (const it of items) {
     if (it.qty <= 0) continue
     const d = daysLeft(it.expiry)
+    const base = { itemId: it.id, it }
     if (d < 0) {
-      out.push({ id: `exp-${it.id}`, kind: 'expired', itemId: it.id, title: `${it.name} has expired`, body: `${it.qty} pcs on ${it.shelf}. Pull them from the shelf today.`, rank: 0 })
+      out.push({ ...base, id: `exp-${it.id}`, kind: 'expired', title: 'al.expired.t', body: 'al.expired.b', rank: 0 })
     } else if (d <= 1) {
-      out.push({ id: `soon-${it.id}-${d}`, kind: 'urgent', itemId: it.id, title: `${it.name} expires ${d === 0 ? 'today' : 'tomorrow'}`, body: it.discount ? `Marked down ${it.discount}%. ${it.qty} pcs left.` : `${it.qty} pcs left. A ${suggestDiscount(it)?.pct}% markdown is suggested.`, rank: 1 })
+      out.push({ ...base, id: `soon-${it.id}-${d}`, kind: 'urgent', title: d === 0 ? 'al.today.t' : 'al.tomorrow.t', body: it.discount ? 'al.urgentMarked.b' : 'al.urgentSuggest.b', pct: it.discount || suggestDiscount(it)?.pct, rank: 1 })
     } else if (d <= settings.urgentDays) {
-      out.push({ id: `near-${it.id}-${d}`, kind: 'near', itemId: it.id, title: `${it.name} expires in ${d} days`, body: `${it.qty} pcs, ${rs(it.qty * it.cost)} at cost.`, rank: 2 })
+      out.push({ ...base, id: `near-${it.id}-${d}`, kind: 'near', title: 'al.near.t', body: 'al.near.b', d, rank: 2 })
     }
     const rd = returnDeadline(it)
     if (rd !== null && rd >= 0 && rd <= 1) {
-      out.push({ id: `ret-${it.id}-${rd}`, kind: 'return', itemId: it.id, title: `Return window closes ${rd === 0 ? 'today' : 'tomorrow'}`, body: `${it.supplier} takes back unsold ${it.name}.`, rank: 1 })
+      out.push({ ...base, id: `ret-${it.id}-${rd}`, kind: 'return', title: rd === 0 ? 'al.returnToday.t' : 'al.returnTomorrow.t', body: 'al.return.b', rank: 1 })
     }
     if (it.minQty && it.qty <= it.minQty && d > settings.urgentDays) {
-      out.push({ id: `low-${it.id}-${it.qty}`, kind: 'low', itemId: it.id, title: `Low stock: ${it.name}`, body: `${it.qty} left, reorder level is ${it.minQty}.`, rank: 3 })
+      out.push({ ...base, id: `low-${it.id}-${it.qty}`, kind: 'low', title: 'al.low.t', body: 'al.low.b', rank: 3 })
     }
   }
   return out.sort((a, b) => a.rank - b.rank)
