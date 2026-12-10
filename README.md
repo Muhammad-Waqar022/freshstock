@@ -2,6 +2,8 @@
 
 Expiry tracking and waste prevention for grocery shops. Entrepreneurship project prototype.
 
+**Live app: https://muhammad-waqar022.github.io/freshstock/**
+
 - Product plan: [docs/PLAN.md](docs/PLAN.md)
 - Presentation script: [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md)
 
